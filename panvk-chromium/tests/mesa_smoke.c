@@ -2,6 +2,8 @@
 #include <EGL/eglext.h>
 #include <GLES2/gl2.h>
 #include <X11/Xlib.h>
+#define GLX_GLXEXT_PROTOTYPES
+#include <GL/glx.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +12,9 @@
 typedef EGLBoolean (EGLAPIENTRYP get_sync_values_fn)(
    EGLDisplay display, EGLSurface surface, EGLuint64KHR *ust,
    EGLuint64KHR *msc, EGLuint64KHR *sbc);
+typedef EGLBoolean (EGLAPIENTRYP get_msc_rate_fn)(
+   EGLDisplay display, EGLSurface surface, EGLint *numerator,
+   EGLint *denominator);
 
 static void
 fail(const char *message)
@@ -161,7 +166,55 @@ main(int argc, char **argv)
           (unsigned long long)sbc);
    if (msc == 0)
       fail("eglGetSyncValuesCHROMIUM returned an invalid zero MSC");
-   puts("PASS: GL extension, all shader overloads, and EGL sync control");
+
+   if (!has_extension(egl_extensions, "EGL_ANGLE_sync_control_rate"))
+      fail("EGL_ANGLE_sync_control_rate is not advertised");
+   get_msc_rate_fn get_msc_rate =
+      (get_msc_rate_fn)eglGetProcAddress("eglGetMscRateANGLE");
+   if (!get_msc_rate)
+      fail("eglGetMscRateANGLE is unavailable");
+   EGLint egl_numerator = 0, egl_denominator = 0;
+   if (!get_msc_rate(display, surface, &egl_numerator, &egl_denominator))
+      fail("eglGetMscRateANGLE");
+   printf("EGL_MSC_RATE: %d/%d\n", egl_numerator, egl_denominator);
+   if (egl_numerator <= 0 || egl_denominator <= 0)
+      fail("eglGetMscRateANGLE returned an invalid rate");
+
+   static const int glx_config_attributes[] = {
+      GLX_X_RENDERABLE, 1,
+      GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT,
+      GLX_RENDER_TYPE, GLX_RGBA_BIT,
+      GLX_DOUBLEBUFFER, 1,
+      None
+   };
+   int glx_config_count = 0;
+   GLXFBConfig *glx_configs = glXChooseFBConfig(
+      xdisplay, screen, glx_config_attributes, &glx_config_count);
+   if (!glx_configs || glx_config_count == 0)
+      fail("glXChooseFBConfig");
+   GLXContext glx_context = glXCreateNewContext(
+      xdisplay, glx_configs[0], GLX_RGBA_TYPE, NULL, True);
+   if (!glx_context)
+      fail("glXCreateNewContext");
+   GLXWindow glx_window = glXCreateWindow(xdisplay, glx_configs[0], window, NULL);
+   if (!glx_window)
+      fail("glXCreateWindow");
+   PFNGLXGETMSCRATEOMLPROC glx_get_msc_rate =
+      (PFNGLXGETMSCRATEOMLPROC)glXGetProcAddressARB(
+         (const GLubyte *)"glXGetMscRateOML");
+   if (!glx_get_msc_rate)
+      fail("glXGetMscRateOML is unavailable");
+   int32_t glx_numerator = 0, glx_denominator = 0;
+   if (!glx_get_msc_rate(xdisplay, glx_window,
+                         &glx_numerator, &glx_denominator))
+      fail("glXGetMscRateOML");
+   printf("GLX_MSC_RATE: %d/%d\n", glx_numerator, glx_denominator);
+   if (glx_numerator <= 0 || glx_denominator <= 0)
+      fail("glXGetMscRateOML returned an invalid rate");
+   glXDestroyWindow(xdisplay, glx_window);
+   glXDestroyContext(xdisplay, glx_context);
+   XFree(glx_configs);
+   puts("PASS: shaders, EGL sync, EGL refresh rate, and GLX refresh rate");
 
    eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
    eglDestroyContext(display, context);

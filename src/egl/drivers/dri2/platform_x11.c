@@ -1145,6 +1145,11 @@ platform_x11_finalize(_EGLDisplay *disp, bool force_zink)
 
    dri2_x11_add_configs_for_visuals(dri2_dpy, disp, !dri2_dpy->kopper);
 
+#ifdef HAVE_LIBDRM
+   loader_init_screen_resources(&dri2_dpy->screen_resources, dri2_dpy->conn,
+                                dri2_dpy->screen);
+#endif
+
    return true;
 }
 
@@ -1203,9 +1208,6 @@ dri2_initialize_x11_dri3(_EGLDisplay *disp)
 
    if (!platform_x11_finalize(disp, false))
       return EGL_FALSE;
-
-   loader_init_screen_resources(&dri2_dpy->screen_resources, dri2_dpy->conn,
-                                dri2_dpy->screen);
 
    /* Fill vtbl last to prevent accidentally calling virtual function during
     * initialization.

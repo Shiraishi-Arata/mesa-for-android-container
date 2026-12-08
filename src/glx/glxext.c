@@ -720,12 +720,25 @@ glx_screen_init(struct glx_screen *psc,
    if (!getFBConfigs(psc, priv, screen))
       return GL_FALSE;
 
+#ifdef HAVE_X11_PLATFORM
+   xcb_connection_t *conn = XGetXCBConnection(priv->dpy);
+   xcb_screen_iterator_t iter = xcb_setup_roots_iterator(xcb_get_setup(conn));
+   for (int i = 0; i < screen; i++)
+      xcb_screen_next(&iter);
+   loader_init_screen_resources(&psc->screen_resources, conn, iter.data);
+   psc->screen_resources_initialized = true;
+#endif
+
    return GL_TRUE;
 }
 
 void
 glx_screen_cleanup(struct glx_screen *psc)
 {
+#ifdef HAVE_X11_PLATFORM
+   if (psc->screen_resources_initialized)
+      loader_destroy_screen_resources(&psc->screen_resources);
+#endif
    if (psc->configs) {
       glx_config_destroy_list(psc->configs);
       free(psc->effectiveGLXexts);

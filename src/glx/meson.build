@@ -135,7 +135,7 @@ libgl = shared_library(
   link_args : [ld_args_bsymbolic, ld_args_gc_sections, extra_ld_args_libgl],
   dependencies : [
     dep_libdrm, dep_dl, dep_m, dep_thread, dep_x11, dep_xcb_glx, dep_xcb,
-    dep_x11_xcb, dep_xext, dep_xxf86vm, dep_xcb_shm, extra_deps_libgl,
+    dep_x11_xcb, dep_xext, dep_xxf86vm, dep_xcb_shm, dep_xcb_xrandr, extra_deps_libgl,
   ],
   version : gl_lib_version,
   darwin_versions : '4.0.0',

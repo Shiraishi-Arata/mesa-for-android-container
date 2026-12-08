@@ -10,6 +10,8 @@ complete driver stack, not a Chromium command-line workaround.
 - Connect EGL kopper `get_sync_values` to the existing kopper/Present
   implementation. Previously EGL advertised `EGL_CHROMIUM_sync_control` but the
   kopper vtable left its callback empty.
+- Initialize shared X11 screen resources for kopper and use RandR for GLX
+  refresh-rate queries when XFree86 VidMode is unavailable.
 - Build PanVK, Zink, EGL, GLX, OpenGL, and OpenGL ES together. The upstream
   PanVK-only archive does not build the layers containing these fixes.
 - Use Mesa's supported release configuration. LTO is intentionally not used:
@@ -86,7 +88,7 @@ panvk-chromium/uninstall.sh /var/backups/panvk-chromium/BACKUP_DIRECTORY
 Install runtime test dependencies:
 
 ```sh
-apt-get install -y build-essential pkg-config libegl-dev libgles2-mesa-dev libx11-dev
+apt-get install -y build-essential pkg-config libegl-dev libgles2-mesa-dev libglx-dev libx11-dev
 ```
 
 With Termux:X11 running and `DISPLAY` set, run:
@@ -95,15 +97,17 @@ With Termux:X11 running and `DISPLAY` set, run:
 panvk-chromium/test-device.sh
 ```
 
-Success prints the actual GL renderer, passes all shader overloads, and prints
-nonzero `UST`/`MSC`/`SBC` sync values. A sync failure after these changes means
-the X server did not return a valid Present MSC event; that is outside PanVK.
+Success prints the actual GL renderer, passes all shader overloads, prints
+nonzero `UST`/`MSC`/`SBC` sync values, and validates EGL and GLX refresh rates.
+A sync failure after these changes means the X server did not return a valid
+Present MSC event; that is outside PanVK.
 Do not hide it by disabling extensions or substituting fabricated timestamps.
 
 Development verification passed on x86_64 under Xvfb with Zink/lavapipe: the GL
 extension and all overloads compiled, invalid stage/disabled cases were
 rejected, and EGL sync control returned a nonzero MSC. This exercises the same
-frontend code but is not a Mali/PanVK hardware validation.
+frontend code but is not a Mali/PanVK hardware validation. Xvfb advertises a
+zero refresh rate, so refresh-rate checks require a server with a real mode.
 
 For a performance comparison, run the same Chromium workload and `glmark2` /
 `vkmark` versions at the same resolution before and after installation. Record

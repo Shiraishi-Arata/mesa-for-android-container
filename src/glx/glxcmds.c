@@ -1871,8 +1871,11 @@ __glxGetMscRate(struct glx_screen *psc,
    XF86VidModeModeLine mode_line;
    int dot_clock;
    int i;
+   int major_opcode, event, error;
 
-   if (XF86VidModeQueryVersion(psc->dpy, &i, &i) &&
+   if (XQueryExtension(psc->dpy, "XFree86-VidModeExtension",
+                       &major_opcode, &event, &error) &&
+       XF86VidModeQueryVersion(psc->dpy, &i, &i) &&
        XF86VidModeGetModeLine(psc->dpy, psc->scr, &dot_clock, &mode_line)) {
       unsigned n = dot_clock * 1000;
       unsigned d = mode_line.vtotal * mode_line.htotal;
@@ -1913,6 +1916,19 @@ __glxGetMscRate(struct glx_screen *psc,
       *denominator = d;
 
       return True;
+   }
+#endif
+
+#ifdef HAVE_X11_PLATFORM
+   if (psc->screen_resources_initialized) {
+      loader_update_screen_resources(&psc->screen_resources);
+      if (psc->screen_resources.num_crtcs > 0) {
+         const struct loader_crtc_info *crtc = &psc->screen_resources.crtcs[0];
+
+         *numerator = crtc->refresh_numerator;
+         *denominator = crtc->refresh_denominator;
+         return *numerator != 0 && *denominator != 0;
+      }
    }
 #endif
 

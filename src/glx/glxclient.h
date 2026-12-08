@@ -35,6 +35,10 @@
 #include "util/set.h"
 #include "util/simple_mtx.h"
 #include "loader.h"
+#ifdef HAVE_X11_PLATFORM
+#include <xcb/randr.h>
+#include "loader_dri_helper_screen.h"
+#endif
 #include "glxextensions.h"
 
 /* bits */
@@ -557,6 +561,11 @@ struct glx_screen
    bool can_EXT_texture_from_pixmap;
 
    char *driverName;
+
+#ifdef HAVE_X11_PLATFORM
+   struct loader_screen_resources screen_resources;
+   bool screen_resources_initialized;
+#endif
 
 #if defined(GLX_DIRECT_RENDERING)
     /**

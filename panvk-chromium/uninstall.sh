@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export TMPDIR=/tmp
 
 if (( EUID != 0 )); then
    printf 'Run inside the chroot as root.\n' >&2
