@@ -2011,7 +2011,12 @@ resource_create(struct pipe_screen *pscreen,
    res->size = templ->width0;
    res->is_sparse = !!(templ->flags & PIPE_RESOURCE_FLAG_SPARSE);
 
+   /* u_vbuf reads vertex and index buffers on the application thread for
+    * bounds calculation and format translation. Keep those reads on the
+    * normal threaded path instead of the CPU-storage mirror. */
    bool allow_cpu_storage = (templ->target == PIPE_BUFFER) &&
+                            !(templ->bind & (PIPE_BIND_VERTEX_BUFFER |
+                                             PIPE_BIND_INDEX_BUFFER)) &&
                             (templ->usage != PIPE_USAGE_STREAM) &&
                             (templ->width0 < 0x1000);
    threaded_resource_init(&res->base.b, allow_cpu_storage);
