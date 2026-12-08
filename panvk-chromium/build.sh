@@ -82,7 +82,7 @@ rm -rf -- "$stage_dir"
 DESTDIR="$stage_dir" meson install --no-rebuild -C "$build_dir"
 
 mkdir -p -- "$package_dir"
-revision=$(git -C "$source_dir" rev-parse --short=12 HEAD)
+revision=$(git -c safe.directory="$source_dir" -C "$source_dir" rev-parse --short=12 HEAD)
 package="$package_dir/panvk-chromium_${revision}_$(uname -m).tar.gz"
 tar --sort=name --numeric-owner --owner=0 --group=0 \
    -czf "$package" -C "$stage_dir" .
