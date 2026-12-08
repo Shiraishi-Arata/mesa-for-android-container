@@ -1,0 +1,111 @@
+# PanVK + Zink Chromium stack
+
+Reproducible Mesa build for AArch64 Android chroots using Termux:X11. This is a
+complete driver stack, not a Chromium command-line workaround.
+
+## Changes relative to `dev/mali-main`
+
+- Implement OpenGL ES `GL_EXT_shader_texture_lod`, including all eight Lod/Grad
+  overloads. Zink already supplies the underlying texture operations.
+- Connect EGL kopper `get_sync_values` to the existing kopper/Present
+  implementation. Previously EGL advertised `EGL_CHROMIUM_sync_control` but the
+  kopper vtable left its callback empty.
+- Build PanVK, Zink, EGL, GLX, OpenGL, and OpenGL ES together. The upstream
+  PanVK-only archive does not build the layers containing these fixes.
+- Use Mesa's supported release configuration. LTO is intentionally not used:
+  this Mesa tree rejects it unless `allow-broken-lto` is enabled.
+
+These changes do not make chroot or Zink zero-copy and do not promise native
+Android driver performance. PanVK executes Vulkan on Mali; Zink translates
+OpenGL to Vulkan; Termux:X11 presents the result. Benchmark before applying any
+additional tuning.
+
+## Build on the target distribution
+
+Run inside an AArch64 Debian/Ubuntu chroot. Matching the target distribution
+and glibc is required; do not install an Ubuntu-built archive in Debian. The
+build needs LLVM 18 or newer and the matching `libllvmspirvlib` development
+package. Debian 12's stock LLVM 16 is insufficient; install a newer matching
+LLVM toolchain or upgrade the target OS before building.
+
+```sh
+cd mesa-for-android-container
+sudo panvk-chromium/build.sh --deps
+```
+
+The archive and SHA-256 file are written to `panvk-chromium/packages/`. Copy both
+to another compatible installation and verify the checksum before installing.
+Set `BUILD_DIR` or `PACKAGE_DIR` to override the output locations. `CFLAGS` and
+`CXXFLAGS` may be set for a device-specific build; keep the defaults for a
+portable AArch64 package.
+
+For a Debian 13 ARM64 build without compiling on the phone, push the
+`custom/panvk-chromium` branch to the fork. The push triggers **Build PanVK
+Chromium stack**, which compiles and runs the compiler tests, then uploads
+`panvk-chromium-debian-trixie-aarch64`. Rerun it from **Actions → Build PanVK
+Chromium stack → Run workflow**.
+
+For an x86_64 frontend-only check:
+
+```sh
+meson setup build-native \
+  -Dbuildtype=release -Dplatforms= -Dgallium-drivers=zink \
+  -Dvulkan-drivers= -Dopengl=true -Dgles1=disabled -Dgles2=enabled \
+  -Degl=disabled -Dglx=disabled -Dgbm=disabled -Dllvm=disabled \
+  -Dvalgrind=disabled -Dlibunwind=disabled -Dlmsensors=disabled \
+  -Dandroid-libbacktrace=disabled -Dbuild-tests=false -Dtools=glsl
+ninja -C build-native src/compiler/glsl/glsl_compiler
+panvk-chromium/test-compiler.sh
+```
+
+## Install and roll back
+
+Close Chromium and the desktop first. Install inside the chroot as root:
+
+```sh
+panvk-chromium/install.sh panvk-chromium/packages/panvk-chromium_REVISION_aarch64.tar.gz
+```
+
+The installer:
+
+1. Validates the package and checksum.
+2. Saves overwritten files and the file manifest under
+   `/var/backups/panvk-chromium/`.
+3. Installs into `/usr` and refreshes the linker cache.
+4. Selects PanVK + Zink in `/etc/environment` between marked lines.
+
+Start a new login session after installation. To restore the exact backup made
+by an installation:
+
+```sh
+panvk-chromium/uninstall.sh /var/backups/panvk-chromium/BACKUP_DIRECTORY
+```
+
+## Verify on the device
+
+Install runtime test dependencies:
+
+```sh
+apt-get install -y build-essential pkg-config libegl-dev libgles2-mesa-dev libx11-dev
+```
+
+With Termux:X11 running and `DISPLAY` set, run:
+
+```sh
+panvk-chromium/test-device.sh
+```
+
+Success prints the actual GL renderer, passes all shader overloads, and prints
+nonzero `UST`/`MSC`/`SBC` sync values. A sync failure after these changes means
+the X server did not return a valid Present MSC event; that is outside PanVK.
+Do not hide it by disabling extensions or substituting fabricated timestamps.
+
+Development verification passed on x86_64 under Xvfb with Zink/lavapipe: the GL
+extension and all overloads compiled, invalid stage/disabled cases were
+rejected, and EGL sync control returned a nonzero MSC. This exercises the same
+frontend code but is not a Mali/PanVK hardware validation.
+
+For a performance comparison, run the same Chromium workload and `glmark2` /
+`vkmark` versions at the same resolution before and after installation. Record
+median FPS, frame-time variance, renderer strings, Termux:X11 version, and the
+exact Mesa commit. No device benchmark is recorded here yet.

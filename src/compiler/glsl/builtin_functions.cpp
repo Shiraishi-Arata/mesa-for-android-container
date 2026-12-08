@@ -298,6 +298,21 @@ shader_texture_lod_and_rect(const _mesa_glsl_parse_state *state)
 }
 
 static bool
+shader_texture_lod_es(const _mesa_glsl_parse_state *state)
+{
+   return state->es_shader && state->EXT_shader_texture_lod_enable &&
+          state->stage == MESA_SHADER_FRAGMENT;
+}
+
+static bool
+shader_texture_grad_es(const _mesa_glsl_parse_state *state)
+{
+   return state->es_shader && state->EXT_shader_texture_lod_enable &&
+          (state->stage == MESA_SHADER_VERTEX ||
+           state->stage == MESA_SHADER_FRAGMENT);
+}
+
+static bool
 shader_bit_encoding(const _mesa_glsl_parse_state *state)
 {
    return state->is_version(330, 300) ||
@@ -4289,6 +4304,32 @@ builtin_builder::create_builtins()
 
    add_function("shadow2DRectProj",
                 _texture(ir_tex, texture_rectangle, &glsl_type_builtin_vec4,  &glsl_type_builtin_sampler2DRectShadow, &glsl_type_builtin_vec4, TEX_PROJECT),
+                NULL);
+
+   add_function("texture2DLodEXT",
+                _texture(ir_txl, shader_texture_lod_es, &glsl_type_builtin_vec4, &glsl_type_builtin_sampler2D, &glsl_type_builtin_vec2),
+                NULL);
+
+   add_function("texture2DProjLodEXT",
+                _texture(ir_txl, shader_texture_lod_es, &glsl_type_builtin_vec4, &glsl_type_builtin_sampler2D, &glsl_type_builtin_vec3, TEX_PROJECT),
+                _texture(ir_txl, shader_texture_lod_es, &glsl_type_builtin_vec4, &glsl_type_builtin_sampler2D, &glsl_type_builtin_vec4, TEX_PROJECT),
+                NULL);
+
+   add_function("textureCubeLodEXT",
+                _texture(ir_txl, shader_texture_lod_es, &glsl_type_builtin_vec4, &glsl_type_builtin_samplerCube, &glsl_type_builtin_vec3),
+                NULL);
+
+   add_function("texture2DGradEXT",
+                _texture(ir_txd, shader_texture_grad_es, &glsl_type_builtin_vec4, &glsl_type_builtin_sampler2D, &glsl_type_builtin_vec2),
+                NULL);
+
+   add_function("texture2DProjGradEXT",
+                _texture(ir_txd, shader_texture_grad_es, &glsl_type_builtin_vec4, &glsl_type_builtin_sampler2D, &glsl_type_builtin_vec3, TEX_PROJECT),
+                _texture(ir_txd, shader_texture_grad_es, &glsl_type_builtin_vec4, &glsl_type_builtin_sampler2D, &glsl_type_builtin_vec4, TEX_PROJECT),
+                NULL);
+
+   add_function("textureCubeGradEXT",
+                _texture(ir_txd, shader_texture_grad_es, &glsl_type_builtin_vec4, &glsl_type_builtin_samplerCube, &glsl_type_builtin_vec3),
                 NULL);
 
    add_function("texture1DGradARB",

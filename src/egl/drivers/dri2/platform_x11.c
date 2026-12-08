@@ -881,6 +881,20 @@ dri2_kopper_create_window_surface(_EGLDisplay *disp, _EGLConfig *conf,
    return surf;
 }
 
+static EGLBoolean
+dri2_kopper_get_sync_values(_EGLDisplay *disp, _EGLSurface *surf,
+                            EGLuint64KHR *ust, EGLuint64KHR *msc,
+                            EGLuint64KHR *sbc)
+{
+   struct dri2_egl_surface *dri2_surf = dri2_egl_surface(surf);
+
+   return kopperGetSyncValues(dri2_surf->dri_drawable, 0, 0, 0,
+                              (int64_t *)ust, (int64_t *)msc,
+                              (int64_t *)sbc)
+             ? EGL_TRUE
+             : EGL_FALSE;
+}
+
 static EGLint
 dri2_kopper_query_buffer_age(_EGLDisplay *disp, _EGLSurface *surf)
 {
@@ -925,6 +939,7 @@ static const struct dri2_egl_display_vtbl dri2_x11_kopper_display_vtbl = {
    .query_buffer_age = dri2_kopper_query_buffer_age,
    /* XXX: should really implement this since X11 has pixmaps */
    .query_surface = dri2_query_surface,
+   .get_sync_values = dri2_kopper_get_sync_values,
    .get_msc_rate = dri2_x11_get_msc_rate,
 };
 

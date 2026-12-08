@@ -1,0 +1,36 @@
+name: Build PanVK Chromium stack
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - custom/panvk-chromium
+
+permissions:
+  contents: read
+
+jobs:
+  debian-trixie-aarch64:
+    runs-on: ubuntu-26.04-arm
+    container:
+      image: debian:trixie-slim
+      options: --user root
+    steps:
+      - name: Install checkout prerequisites
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates git
+
+      - uses: actions/checkout@v4
+
+      - name: Build and test the driver stack
+        run: panvk-chromium/build.sh --deps
+
+      - name: Upload AArch64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: panvk-chromium-debian-trixie-aarch64
+          path: |
+            panvk-chromium/packages/*.tar.gz
+            panvk-chromium/packages/*.tar.gz.sha256
+          retention-days: 30
