@@ -109,7 +109,25 @@ rejected, and EGL sync control returned a nonzero MSC. This exercises the same
 frontend code but is not a Mali/PanVK hardware validation. Xvfb advertises a
 zero refresh rate, so refresh-rate checks require a server with a real mode.
 
-For a performance comparison, run the same Chromium workload and `glmark2` /
-`vkmark` versions at the same resolution before and after installation. Record
+## Recorded Mali validation
+
+Validated on Debian 13 with a Mali-G610 MC4 at commit `81f91153ab89`:
+
+- OpenGL ES 3.2 Zink/PanVK compiled every Lod/Grad overload without GL version
+  overrides and returned valid EGL sync values.
+- EGL and GLX both returned `984375/49558`, matching the server's current
+  19.86 Hz RandR mode. An earlier mode reported 59.92 Hz; Mesa preserves the
+  server's value rather than substituting 60 Hz.
+- OpenCode/Electron produced no texture-LOD, sync-values, or MSC-rate errors.
+  Its unrelated Electron deprecation warning remains.
+
+One paired `glmark2 --size 1280x720 -b terrain:duration=10` sample measured 57
+points / 58 FPS on the previous stack and 56 points / 57 FPS on commit
+`d2135394c7fe`. This shows no demonstrated performance improvement or
+regression; it is not a statistically useful benchmark. A later Termux:X11
+refresh-mode change prevented another fair comparison.
+
+For future performance comparisons, use the same Chromium workload and
+`glmark2` / `vkmark` versions at the same resolution and RandR mode. Record
 median FPS, frame-time variance, renderer strings, Termux:X11 version, and the
-exact Mesa commit. No device benchmark is recorded here yet.
+exact Mesa commit.
