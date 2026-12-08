@@ -131,3 +131,37 @@ For future performance comparisons, use the same Chromium workload and
 `glmark2` / `vkmark` versions at the same resolution and RandR mode. Record
 median FPS, frame-time variance, renderer strings, Termux:X11 version, and the
 exact Mesa commit.
+
+## KDE Plasma X11 launchers
+
+The installer configures Zink/PanVK in `/etc/environment`, but a desktop
+launcher can override it. Do not combine this package with
+`LIBGL_ALWAYS_SOFTWARE=1`, `GALLIUM_DRIVER=llvmpipe`, or
+`LIBGL_KOPPER_DISABLE=true`: this package builds Zink, not the Gallium
+llvmpipe/swrast fallback. Roll back to the distribution Mesa packages if
+software-only GL is required.
+
+For hardware Plasma, preserve the installer environment, select OpenGL for
+QtQuick, and remove stale software/version overrides:
+
+```sh
+unset LIBGL_ALWAYS_SOFTWARE LIBGL_KOPPER_DISABLE
+unset MESA_GL_VERSION_OVERRIDE MESA_GLSL_VERSION_OVERRIDE
+export MESA_LOADER_DRIVER_OVERRIDE=zink
+export GALLIUM_DRIVER=zink
+export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/panfrost_icd.aarch64.json
+export QT_QUICK_BACKEND=opengl
+```
+
+When using nested Termux/Android launchers, change every `GPU=${GPU:-soft}`
+default to `GPU=${GPU:-zink}`. Changing only one layer still passes `soft` to
+the next layer. KWin compositing may remain disabled; Plasma's QtQuick renderer
+can still use OpenGL independently.
+
+Validated on a second Debian 13 / Mali-G610 MC4 device at commit `81f91153ab89`:
+`eglinfo -B` exited successfully for X11, surfaceless, and device platforms;
+GLX reported direct, accelerated OpenGL 4.6; Plasma ran with
+`QT_QUICK_BACKEND=opengl`; and no DRI2-screen, drisw, QtQuick-software-fallback,
+or QOpenGLContext errors remained. One 1280x720 terrain sample measured 88
+points / 89 FPS. The X11 root capture showed the Plasma desktop and the glmark2
+window rendering on PanVK.
