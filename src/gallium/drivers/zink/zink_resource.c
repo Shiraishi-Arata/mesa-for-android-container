@@ -3722,7 +3722,9 @@ zink_buffer_subdata(struct pipe_context *ctx, struct pipe_resource *buffer,
    res->subdata = true;
    usage |= PIPE_MAP_WRITE | PIPE_MAP_SHORT_LIVED;
 
-   if (!(usage & PIPE_MAP_DIRECTLY))
+   if (buffer->bind & (PIPE_BIND_VERTEX_BUFFER | PIPE_BIND_INDEX_BUFFER))
+      usage &= ~(PIPE_MAP_DISCARD_RANGE | PIPE_MAP_DISCARD_WHOLE_RESOURCE);
+   else if (!(usage & PIPE_MAP_DIRECTLY))
       usage |= PIPE_MAP_DISCARD_RANGE;
 
    u_box_1d(offset, size, &box);

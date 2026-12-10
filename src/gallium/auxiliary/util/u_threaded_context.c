@@ -3590,8 +3590,10 @@ tc_buffer_subdata(struct pipe_context *_pipe,
 
    usage |= PIPE_MAP_WRITE | PIPE_MAP_SHORT_LIVED;
 
-   /* PIPE_MAP_DIRECTLY supresses implicit DISCARD_RANGE. */
-   if (!(usage & PIPE_MAP_DIRECTLY))
+   /* Vertex/index uploads may still be read by earlier queued draws. */
+   if (resource->bind & (PIPE_BIND_VERTEX_BUFFER | PIPE_BIND_INDEX_BUFFER))
+      usage &= ~(PIPE_MAP_DISCARD_RANGE | PIPE_MAP_DISCARD_WHOLE_RESOURCE);
+   else if (!(usage & PIPE_MAP_DIRECTLY))
       usage |= PIPE_MAP_DISCARD_RANGE;
 
    usage = tc_improve_map_buffer_flags(tc, tres, usage, offset, size);
