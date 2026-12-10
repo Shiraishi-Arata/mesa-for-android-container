@@ -158,17 +158,12 @@ export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/panfrost_icd.aarch64.json
 export QT_QUICK_BACKEND=opengl
 ```
 
-For Mali-G610 (v10), also enable kbase incremental rendering. This recovers
-from tiler-heap exhaustion instead of terminating the queue group and losing
-the Vulkan device:
-
-```sh
-export PANVK_KBASE_TILER_IR=1
-```
-
+On Mali-G610 (v10), kbase incremental rendering is enabled by default. It
+recovers from tiler-heap exhaustion instead of terminating the queue group and
+losing the Vulkan device. `PANVK_KBASE_TILER_IR=0` restores the old behavior.
 Keep the driver default on other architectures unless it has been validated;
 in particular, the upstream notes report a first-submit hang with this override
-on v14. `PANVK_KBASE_TILER_IR=0` restores the old behavior on v10.
+on v14.
 
 When using nested Termux/Android launchers, change every `GPU=${GPU:-soft}`
 default to `GPU=${GPU:-zink}`. Changing only one layer still passes `soft` to
