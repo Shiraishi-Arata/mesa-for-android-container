@@ -12,6 +12,11 @@ complete driver stack, not a Chromium command-line workaround.
   kopper vtable left its callback empty.
 - Initialize shared X11 screen resources for kopper and use RandR for GLX
   refresh-rate queries when XFree86 VidMode is unavailable.
+- Populate Kopper's X11 fallback texture when pixmap DMA-BUF import fails;
+  advertising DMA-BUF support does not guarantee that every pixmap imports.
+- Disable PanVK's per-stage CSF descriptor-dirty optimization by default in
+  the installer. It leaves stale descriptor tables in Minecraft and Plasma on
+  the affected Mali-G610 stack; `PANVK_CSF_DESC_DIRTY=1` re-enables it.
 - Build PanVK, Zink, EGL, GLX, OpenGL, and OpenGL ES together. The upstream
   PanVK-only archive does not build the layers containing these fixes.
 - Use Mesa's supported release configuration. LTO is intentionally not used:
@@ -152,6 +157,18 @@ export GALLIUM_DRIVER=zink
 export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/panfrost_icd.aarch64.json
 export QT_QUICK_BACKEND=opengl
 ```
+
+For Mali-G610 (v10), also enable kbase incremental rendering. This recovers
+from tiler-heap exhaustion instead of terminating the queue group and losing
+the Vulkan device:
+
+```sh
+export PANVK_KBASE_TILER_IR=1
+```
+
+Keep the driver default on other architectures unless it has been validated;
+in particular, the upstream notes report a first-submit hang with this override
+on v14. `PANVK_KBASE_TILER_IR=0` restores the old behavior on v10.
 
 When using nested Termux/Android launchers, change every `GPU=${GPU:-soft}`
 default to `GPU=${GPU:-zink}`. Changing only one layer still passes `soft` to

@@ -410,8 +410,13 @@ kopper_update_tex_buffer(struct dri_drawable *drawable,
                          struct pipe_resource *res)
 {
    struct dri_screen *screen = drawable->screen;
-   if (screen->has_dmabuf || drawable->is_window || drawable->info.bos.sType != VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR)
+   if (!screen->loader.swrast || drawable->image || drawable->is_window ||
+       drawable->info.bos.sType != VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR)
       return;
+
+   /* DMA-BUF support does not guarantee that importing this pixmap succeeded.
+    * Populate the fallback texture even on DMA-BUF-capable screens.
+    */
    drisw_update_tex_buffer(drawable, ctx, res);
 }
 

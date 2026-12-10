@@ -57,6 +57,8 @@ cat >> "$environment_tmp" <<'EOF'
 # BEGIN panvk-chromium
 MESA_LOADER_DRIVER_OVERRIDE=zink
 GALLIUM_DRIVER=zink
+# Avoid stale per-stage CSF descriptor tables (Minecraft/UI corruption).
+PANVK_CSF_DESC_DIRTY=0
 VK_DRIVER_FILES=/usr/share/vulkan/icd.d/panfrost_icd.aarch64.json
 # END panvk-chromium
 EOF
