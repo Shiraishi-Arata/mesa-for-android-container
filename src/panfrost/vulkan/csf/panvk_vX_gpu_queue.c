@@ -2647,9 +2647,11 @@ kbase_try_destroy_retired_heap(struct panvk_gpu_queue *queue)
       ctxs[done] = queue->kbase_retired_heaps[done].ctx;
       done++;
    }
-
-   if (done)
-      kbase_heap_term_push(queue, ctxs, done);
+  if (done) {
+     struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
+     for (uint32_t i = 0; i < done; i++)
+        kbase_heap_destroy_counted(dev->kmod.dev, ctxs[i]);
+  }
 
    queue->kbase_retired_heap_count -= done;
    memmove(queue->kbase_retired_heaps, queue->kbase_retired_heaps + done,
