@@ -34,3 +34,28 @@ jobs:
             panvk-chromium/packages/*.tar.gz
             panvk-chromium/packages/*.tar.gz.sha256
           retention-days: 30
+
+  archlinux-aarch64:
+    runs-on: ubuntu-26.04-arm
+    container:
+      image: lfdevs/archlinuxarm:base-devel
+      options: --privileged --user root
+    steps:
+      - name: Install checkout prerequisites
+        run: |
+          pacman -Syyu --noconfirm
+          pacman -S --noconfirm ca-certificates git
+
+      - uses: actions/checkout@v4
+
+      - name: Build and test the driver stack
+        run: panvk-chromium/build.sh --deps
+
+      - name: Upload AArch64 package
+        uses: actions/upload-artifact@v4
+        with:
+          name: panvk-chromium-archlinux-aarch64
+          path: |
+            panvk-chromium/packages/*.tar.gz
+            panvk-chromium/packages/*.tar.gz.sha256
+          retention-days: 30

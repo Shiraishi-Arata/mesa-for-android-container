@@ -29,8 +29,9 @@ additional tuning.
 
 ## Build on the target distribution
 
-Run inside an AArch64 Debian/Ubuntu chroot. Matching the target distribution
-and glibc is required; do not install an Ubuntu-built archive in Debian. The
+Run inside an AArch64 Debian/Ubuntu or Arch Linux chroot. Matching the target
+distribution and userspace is required; do not install an Ubuntu-built archive
+in Debian or an Arch Linux archive in a Debian-based distribution. The
 build needs LLVM 18 or newer and the matching `libllvmspirvlib` development
 package. Debian 12's stock LLVM 16 is insufficient; install a newer matching
 LLVM toolchain or upgrade the target OS before building.
@@ -39,6 +40,8 @@ LLVM toolchain or upgrade the target OS before building.
 cd mesa-for-android-container
 sudo panvk-chromium/build.sh --deps
 ```
+
+The `--deps` path uses `apt-get` on Debian/Ubuntu and `pacman` on Arch Linux.
 
 The archive and SHA-256 file are written to `panvk-chromium/packages/`. Copy both
 to another compatible installation and verify the checksum before installing.
@@ -49,7 +52,8 @@ portable AArch64 package.
 For a Debian 13 ARM64 build without compiling on the phone, push the
 `custom/panvk-chromium` branch to the fork. The push triggers **Build PanVK
 Chromium stack**, which compiles and runs the compiler tests, then uploads
-`panvk-chromium-debian-trixie-aarch64`. Rerun it from **Actions → Build PanVK
+`panvk-chromium-debian-trixie-aarch64` and
+`panvk-chromium-archlinux-aarch64`. Rerun it from **Actions → Build PanVK
 Chromium stack → Run workflow**.
 
 For an x86_64 frontend-only check:

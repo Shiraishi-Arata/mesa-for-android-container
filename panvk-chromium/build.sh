@@ -7,27 +7,49 @@ package_dir=${PACKAGE_DIR:-"$source_dir/panvk-chromium/packages"}
 stage_dir="$build_dir/stage"
 
 if [[ ${1:-} == --deps ]]; then
-   export DEBIAN_FRONTEND=noninteractive
-   apt-get update
-   apt-get install -y build-essential meson ninja-build pkg-config bison flex \
-      python3-mako python3-yaml python3-venv libdrm-dev libx11-dev libx11-xcb-dev \
-      libxcb1-dev libxcb-dri3-dev libxcb-present-dev libxcb-sync-dev \
-      libxcb-xfixes0-dev libxcb-shm0-dev libxcb-glx0-dev \
-      libxcb-randr0-dev libxshmfence-dev libxext-dev libxfixes-dev \
-      libxxf86vm-dev libxrandr-dev libglvnd-dev libwayland-dev \
-      x11proto-gl-dev wayland-protocols libexpat1-dev zlib1g-dev libzstd-dev \
-      llvm-dev clang libclang-dev spirv-tools
+   ID=unknown
+   # shellcheck disable=SC1091
+   [[ ! -r /etc/os-release ]] || . /etc/os-release
+   case "$ID" in
+      debian|ubuntu)
+         export DEBIAN_FRONTEND=noninteractive
+         apt-get update
+         apt-get install -y build-essential meson ninja-build pkg-config bison flex \
+            python3-mako python3-yaml python3-venv libdrm-dev libx11-dev libx11-xcb-dev \
+            libxcb1-dev libxcb-dri3-dev libxcb-present-dev libxcb-sync-dev \
+            libxcb-xfixes0-dev libxcb-shm0-dev libxcb-glx0-dev \
+            libxcb-randr0-dev libxshmfence-dev libxext-dev libxfixes-dev \
+            libxxf86vm-dev libxrandr-dev libglvnd-dev libwayland-dev \
+            x11proto-gl-dev wayland-protocols libexpat1-dev zlib1g-dev libzstd-dev \
+            llvm-dev clang libclang-dev spirv-tools
+         ;;
+      arch|archlinux)
+         pacman -Syyu --noconfirm
+         pacman -S --noconfirm base-devel meson ninja pkgconf bison flex \
+            python-mako python-yaml python-pip libdrm libx11 libxcb \
+            libxshmfence libxext libxfixes libxxf86vm libxrandr libglvnd \
+            wayland xorgproto wayland-protocols expat zlib zstd llvm clang \
+            spirv-tools spirv-llvm-translator
+         ;;
+      *)
+         printf 'Unsupported distribution for --deps: %s\n' "$ID" >&2
+         exit 1
+         ;;
+   esac
+
    llvm_major=$(llvm-config --version)
    llvm_major=${llvm_major%%.*}
    if (( llvm_major < 18 )); then
       printf 'PanVK requires LLVM 18 or newer; found LLVM %s.\n' "$llvm_major" >&2
       exit 1
    fi
-   apt-get install -y "libllvmspirvlib-${llvm_major}-dev"
+   if [[ $ID == debian || $ID == ubuntu ]]; then
+      apt-get install -y "libllvmspirvlib-${llvm_major}-dev"
+   fi
 fi
 
 meson_version=$(meson --version)
-if ! dpkg --compare-versions "$meson_version" ge 1.4; then
+if [[ $(printf '%s\n' "$meson_version" 1.4 | sort -V | head -n1) != 1.4 ]]; then
    if [[ ${1:-} != --deps ]]; then
       printf 'Mesa requires Meson 1.4 or newer; found %s. Run with --deps.\n' \
          "$meson_version" >&2
