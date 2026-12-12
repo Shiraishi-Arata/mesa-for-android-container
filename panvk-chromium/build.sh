@@ -23,7 +23,7 @@ if [[ ${1:-} == --deps ]]; then
             x11proto-gl-dev wayland-protocols libexpat1-dev zlib1g-dev libzstd-dev \
             llvm-dev clang libclang-dev spirv-tools
          ;;
-      arch|archlinux)
+      arch|archlinux|archarm)
          pacman -Syyu --noconfirm
          pacman -S --noconfirm base-devel meson ninja pkgconf bison flex \
             python-mako python-yaml python-pip libdrm libx11 libxcb \
