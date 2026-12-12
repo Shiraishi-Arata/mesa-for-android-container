@@ -165,6 +165,15 @@ Keep the driver default on other architectures unless it has been validated;
 in particular, the upstream notes report a first-submit hang with this override
 on v14.
 
+On Mali-G610 (v10), periodic tiler-heap renewal is disabled by default. Each
+Vulkan queue commits one maximum-size heap (400 chunks, 400 MiB) upfront and
+skips spare pre-creation, avoiding translation faults observed in heap growth
+and replacement under sustained graphics load. This increases steady memory
+use. Restore periodic renewal with `PANVK_KBASE_HEAP_RENEW_INTERVAL=128` and
+`PANVK_KBASE_HEAP_RENEW_WORK=65536`; this also restores the fault risk.
+`PANVK_KBASE_HEAP_CHUNKS=<initial>,<max>` overrides sizing, but smaller fixed
+heaps are not reliable for the heavy Create Aeronautics workload.
+
 When using nested Termux/Android launchers, change every `GPU=${GPU:-soft}`
 default to `GPU=${GPU:-zink}`. Changing only one layer still passes `soft` to
 the next layer. KWin compositing may remain disabled; Plasma's QtQuick renderer

@@ -85,8 +85,15 @@ static_assert(KBASE_STATS_TS_OFFSET(PANVK_SUBQUEUE_COUNT) <= 4096,
  * force renewal after the current submission.  This keeps Minecraft's large
  * frames within the heap limit without draining the queues after every small
  * vkmark/vkcube frame. */
+#if PAN_ARCH == 10
+/* v10 kbase firmware can fault while growing or replacing tiler heaps under
+ * sustained graphics load.  Use one fixed maximum-size heap by default. */
+#define KBASE_TILER_HEAP_RENEW_INTERVAL 0
+#define KBASE_TILER_HEAP_RENEW_WORK 0
+#else
 #define KBASE_TILER_HEAP_RENEW_INTERVAL 128
 #define KBASE_TILER_HEAP_RENEW_WORK 65536
+#endif
 
 /* Diagnostic override for the tiler-heap renewal cadence.
  * PANVK_KBASE_HEAP_RENEW_INTERVAL=0 disables renewal entirely; any positive
@@ -117,6 +124,13 @@ kbase_tiler_heap_renew_work(void)
    }
 
    return threshold;
+}
+
+static bool
+kbase_tiler_heap_renew_disabled(void)
+{
+   return kbase_tiler_heap_renew_interval() == UINT32_MAX &&
+          kbase_tiler_heap_renew_work() == 0;
 }
 
 static VkResult
@@ -505,6 +519,8 @@ kbase_subqueue_reserve_ring(struct panvk_gpu_queue *queue,
 /* PANVK_KBASE_HEAP_SLOTS TILER_HEAP descriptors live at the start of
  * tiler_heap.desc (the geometry buffer starts at +4096). */
 #define KBASE_HEAP_DESC_SLOT_STRIDE 64
+static_assert(pan_size(TILER_HEAP) <= KBASE_HEAP_DESC_SLOT_STRIDE,
+              "TILER_HEAP descriptor overlaps the next heap slot");
 static_assert(PANVK_KBASE_HEAP_SLOTS * KBASE_HEAP_DESC_SLOT_STRIDE <= 4096,
               "heap descriptor slots overlap the geometry buffer");
 
@@ -2214,8 +2230,9 @@ kbase_heap_destroy_counted(struct pan_kmod_dev *kdev, uint64_t heap_ctx_va)
  * spare plus the TERM backlog are alive at once, so the initial size is
  * paid 5-20 times. The heap grows on demand (kbase tiler OOM), so fewer
  * initial chunks only cost a few more growth events per heap.
- * PANVK_KBASE_HEAP_CHUNKS=<initial>[,<max>]: default 4,<physical max>;
- * "10,400" is the old behaviour. */
+ * PANVK_KBASE_HEAP_CHUNKS=<initial>[,<max>] overrides the sizing.  When
+ * renewal is disabled and no override is present, commit the maximum upfront:
+ * growing a fixed heap would reintroduce the v10 kernel OOM path. */
 static void
 kbase_heap_chunks(const struct panvk_physical_device *phys_dev,
                   uint32_t *initial, uint32_t *max)
@@ -2238,6 +2255,8 @@ kbase_heap_chunks(const struct panvk_physical_device *phys_dev,
                m = v;
          }
       }
+      if (kbase_tiler_heap_renew_disabled() && !(e && e[0]))
+         i = m;
       i = MIN2(i, m);
       p_atomic_set(&init_v, i);
       p_atomic_set(&max_v, m);
@@ -2286,7 +2305,8 @@ kbase_spare_heap_job(void *job, void *gdata, int thread_index)
 static void
 kbase_spare_heap_kick(struct panvk_gpu_queue *queue)
 {
-   if (!queue->kbase_spare_heap.enabled || queue->kbase_spare_heap.pending ||
+   if (kbase_tiler_heap_renew_disabled() ||
+       !queue->kbase_spare_heap.enabled || queue->kbase_spare_heap.pending ||
        queue->kbase_spare_heap.ctx)
       return;
 
@@ -2647,11 +2667,11 @@ kbase_try_destroy_retired_heap(struct panvk_gpu_queue *queue)
       ctxs[done] = queue->kbase_retired_heaps[done].ctx;
       done++;
    }
-  if (done) {
-     struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
-     for (uint32_t i = 0; i < done; i++)
-        kbase_heap_destroy_counted(dev->kmod.dev, ctxs[i]);
-  }
+   if (done) {
+      struct panvk_device *dev = to_panvk_device(queue->vk.base.device);
+      for (uint32_t i = 0; i < done; i++)
+         kbase_heap_destroy_counted(dev->kmod.dev, ctxs[i]);
+   }
 
    queue->kbase_retired_heap_count -= done;
    memmove(queue->kbase_retired_heaps, queue->kbase_retired_heaps + done,
