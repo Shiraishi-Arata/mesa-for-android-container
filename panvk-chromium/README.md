@@ -43,9 +43,10 @@ sudo panvk-chromium/build.sh --deps
 
 The `--deps` path uses `apt-get` on Debian/Ubuntu and `pacman` on Arch Linux.
 
-The archive and SHA-256 file are written to `panvk-chromium/packages/`. Copy both
-to another compatible installation and verify the checksum before installing.
-Set `BUILD_DIR` or `PACKAGE_DIR` to override the output locations. `CFLAGS` and
+The archive and SHA-256 file are written to `panvk-chromium/packages/`. If the
+`.sha256` file is present, the installer verifies it; otherwise it prints a
+warning and continues without checksum verification. Set `BUILD_DIR` or
+`PACKAGE_DIR` to override the output locations. `CFLAGS` and
 `CXXFLAGS` may be set for a device-specific build; keep the defaults for a
 portable AArch64 package.
 
@@ -79,7 +80,8 @@ panvk-chromium/install.sh panvk-chromium/packages/panvk-chromium_REVISION_aarch6
 
 The installer:
 
-1. Validates the package and checksum.
+1. Validates package entries and verifies the checksum when `.sha256` is
+   present; otherwise warns and continues without verification.
 2. Saves overwritten files and the file manifest under
    `/var/backups/panvk-chromium/`.
 3. Installs into `/usr` and refreshes the linker cache.

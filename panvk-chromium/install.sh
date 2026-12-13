@@ -13,11 +13,11 @@ fi
 
 package=$(realpath -- "${1:?Usage: install.sh PACKAGE.tar.gz}")
 [[ -f $package ]]
-if [[ ! -f $package.sha256 ]]; then
-   printf 'Missing checksum file: %s.sha256\n' "$package" >&2
-   exit 1
+if [[ -f $package.sha256 ]]; then
+   (cd -- "$(dirname -- "$package")" && sha256sum -c -- "$(basename -- "$package.sha256")")
+else
+   printf 'No checksum file; skipping verification for %s\n' "$package" >&2
 fi
-(cd -- "$(dirname -- "$package")" && sha256sum -c -- "$(basename -- "$package.sha256")")
 
 backup_root=/var/backups/panvk-chromium
 mkdir -p -- "$backup_root"
