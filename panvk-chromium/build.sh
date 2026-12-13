@@ -19,7 +19,7 @@ if [[ ${1:-} == --deps ]]; then
             libxcb1-dev libxcb-dri3-dev libxcb-present-dev libxcb-sync-dev \
             libxcb-xfixes0-dev libxcb-shm0-dev libxcb-glx0-dev \
             libxcb-randr0-dev libxshmfence-dev libxext-dev libxfixes-dev \
-            libxxf86vm-dev libxrandr-dev libglvnd-dev libwayland-dev \
+            libxxf86vm-dev libxrandr-dev libglvnd-dev libwayland-dev libwayland-egl-backend-dev \
             x11proto-gl-dev wayland-protocols libexpat1-dev zlib1g-dev libzstd-dev \
             llvm-dev clang libclang-dev spirv-tools
          ;;
