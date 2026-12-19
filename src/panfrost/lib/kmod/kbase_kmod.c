@@ -1111,7 +1111,6 @@ kbase_log_csf_notification(struct pan_kmod_dev *dev,
 
    struct kbase_kmod_dev *kbase_dev =
       container_of(dev, struct kbase_kmod_dev, base);
-   p_atomic_set(&kbase_dev->csf_error, true);
 
    const uint8_t group_handle = event->payload.csg_error.handle;
    const struct base_gpu_queue_group_error *error =
@@ -1165,6 +1164,9 @@ kbase_log_csf_notification(struct pan_kmod_dev *dev,
                 error->error_type);
       break;
    }
+   /* Queue faults are recoverable; every other notification is fatal. */
+   if (error->error_type != BASE_GPU_QUEUE_GROUP_QUEUE_ERROR_FAULT)
+      p_atomic_set(&kbase_dev->csf_error, true);
    return error_type;
 }
 

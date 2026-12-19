@@ -17,6 +17,12 @@ complete driver stack, not a Chromium command-line workaround.
 - Disable PanVK's per-stage CSF descriptor-dirty optimization by default in
   the installer. It leaves stale descriptor tables in Minecraft and Plasma on
   the affected Mali-G610 stack; `PANVK_CSF_DESC_DIRTY=1` re-enables it.
+- Always request the kbase tiler-heap OOM exception handler when creating a
+  queue group. It was previously disabled for the two-group layout, allowing
+  tiler-heap exhaustion to terminate the group instead of growing the heap.
+- Do not latch recoverable `BASE_GPU_QUEUE_GROUP_QUEUE_ERROR_FAULT` CSF
+  notifications as fatal device loss. Fatal, timeout, and tiler-heap OOM
+  notifications still mark the device lost.
 - Build PanVK, Zink, EGL, GLX, OpenGL, and OpenGL ES together. The upstream
   PanVK-only archive does not build the layers containing these fixes.
 - Use Mesa's supported release configuration. LTO is intentionally not used:

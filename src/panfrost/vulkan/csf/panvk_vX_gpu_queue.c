@@ -1193,7 +1193,7 @@ kbase_create_group(struct panvk_gpu_queue *queue)
          subq->kbase.group_handle = queue->subqueues[0].kbase.group_handle;
       } else if (kbase_kmod_csf_group_create(
                     dev->kmod.dev, one_group ? PANVK_SUBQUEUE_COUNT : 1,
-                    one_group,
+                    true,
                     &subq->kbase.group_handle)) {
          result = panvk_errorf(dev, VK_ERROR_INITIALIZATION_FAILED,
                                "Failed to create a kbase queue group");
